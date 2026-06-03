@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<meta name="theme-color" content="#00000f">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>J.A.R.V.I.S v5.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+:root{
+  --arc:#00d4ff;--dim:#004466;--glow:rgba(0,212,255,0.4);
+  --gold:#ffaa00;--red:#ff3333;--green:#00ff88;--orange:#ff8800;
+  --border:rgba(0,212,255,0.22);--panel:rgba(0,8,22,0.88);
+  --text:#6ec8e8;--bright:#c8eeff;--bg:#00000f;
+  --safe-top:env(safe-area-inset-top);--safe-bot:env(safe-area-inset-bottom);
+}
+body.friday{
+  --arc:#c8d4e0;--dim:#445566;--glow:rgba(200,212,224,0.3);
+  --gold:#aabbcc;--border:rgba(180,200,220,0.22);
+  --text:#99aabb;--bright:#ddeeff;--bg:#04080f;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100dvh;background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;overflow:hidden;overscroll-behavior:none;transition:background .5s;}
+body::after{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.055) 2px,rgba(0,0,0,0.055) 4px);}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* BOOT */
+#boot{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:'Orbitron',sans-serif;padding:40px;}
+#boot.gone{display:none;}
+#boot-logo{font-size:28px;font-weight:900;letter-spacing:8px;color:var(--arc);text-shadow:0 0 20px var(--glow);animation:pulse 1.5s ease-in-out infinite;}
+#boot-logo span{color:var(--gold);}
+#boot-sub{font-size:7px;letter-spacing:4px;color:var(--dim);text-align:center;}
+#boot-line{width:220px;height:2px;background:rgba(0,212,255,0.1);border-radius:1px;overflow:hidden;}
+#boot-prog{height:100%;background:var(--arc);width:0%;transition:width .35s ease;}
+#boot-status{font-size:7px;letter-spacing:2px;color:var(--dim);}
+
+/* APP SHELL */
+#app{position:relative;z-index:2;width:100%;height:100dvh;display:flex;flex-direction:column;padding-top:calc(var(--safe-top)+6px);}
+
+/* TOPBAR */
+#topbar{display:flex;align-items:center;justify-content:space-between;padding:0 12px 6px;flex-shrink:0;border-bottom:1px solid var(--border);transition:border-color .5s;}
+#top-logo{font-family:'Orbitron',sans-serif;font-size:14px;font-weight:900;letter-spacing:4px;color:var(--arc);transition:color .5s;}
+#top-logo span{color:var(--gold);}
+.top-mid{display:flex;align-items:center;gap:8px;}
+#top-time{font-size:10px;color:var(--arc);letter-spacing:1px;transition:color .5s;}
+.ai-toggle{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:border-color .5s;}
+.ai-opt{padding:2px 8px;font-size:7px;letter-spacing:1px;color:var(--dim);transition:all .3s;}
+.ai-opt.active{background:var(--arc);color:#000;font-weight:bold;}
+#settings-btn{width:28px;height:28px;border:1px solid var(--border);border-radius:50%;background:transparent;color:var(--dim);font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;}
+#settings-btn:hover{border-color:var(--arc);color:var(--arc);}
+
+/* TABS */
+#tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto;scrollbar-width:none;transition:border-color .5s;}
+#tabs::-webkit-scrollbar{display:none;}
+.tab{flex:0 0 auto;padding:6px 12px;text-align:center;font-size:7px;letter-spacing:2px;color:var(--dim);cursor:pointer;transition:all .2s;border-bottom:2px solid transparent;font-family:'Orbitron',sans-serif;white-space:nowrap;}
+.tab.active{color:var(--arc);border-bottom-color:var(--arc);}
+
+/* TAB CONTENT */
+.tc{display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0;}
+.tc.active{display:flex;}
+
+/* WAVE */
+#wave-section{flex-shrink:0;padding:6px 12px;background:rgba(0,5,16,0.4);border-bottom:1px solid var(--border);}
+#wave-canvas{width:100%;height:70px;display:block;}
+#wave-lbl{text-align:center;font-size:7px;letter-spacing:3px;margin-top:3px;transition:color .3s;}
+#wave-lbl.idle{color:var(--green);}
+#wave-lbl.listening{color:var(--orange);}
+#wave-lbl.speaking{color:var(--arc);}
+
+/* WAKE PILL */
+#wake-section{padding:5px 12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+#wake-pill{display:flex;align-items:center;gap:6px;padding:5px 18px;border:1px solid var(--border);border-radius:18px;font-size:8px;letter-spacing:2px;color:var(--dim);transition:all .3s;cursor:pointer;}
+#wake-pill.listening{border-color:var(--orange);color:var(--orange);box-shadow:0 0 12px rgba(255,136,0,0.35);}
+#wake-pill.speaking{border-color:var(--arc);color:var(--arc);box-shadow:0 0 12px var(--glow);}
+#wdot{width:5px;height:5px;border-radius:50%;background:var(--green);transition:all .3s;}
+#wake-pill.listening #wdot{background:var(--orange);animation:blink .5s infinite;}
+#wake-pill.speaking #wdot{background:var(--arc);animation:blink 1s infinite;}
+
+/* QUICK APPS */
+#apps-bar{display:flex;gap:7px;overflow-x:auto;padding:5px 12px;flex-shrink:0;scrollbar-width:none;border-bottom:1px solid var(--border);}
+#apps-bar::-webkit-scrollbar{display:none;}
+.app-chip{display:flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid var(--border);border-radius:14px;font-size:8px;letter-spacing:1px;color:var(--dim);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .18s;}
+.app-chip:active{border-color:var(--arc);color:var(--arc);background:rgba(0,212,255,0.08);}
+
+/* CHAT */
+#chat-section{flex:1;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:7px;-webkit-overflow-scrolling:touch;}
+#chat-section::-webkit-scrollbar{display:none;}
+.msg{display:flex;flex-direction:column;max-width:88%;animation:fadeUp .3s ease;}
+.msg.u{align-self:flex-end;align-items:flex-end;}
+.msg.j{align-self:flex-start;align-items:flex-start;}
+.mwho{font-size:7px;letter-spacing:1px;margin-bottom:2px;color:var(--dim);}
+.msg.u .mwho{color:var(--gold);}
+.mbub{padding:9px 13px;border-radius:4px;font-size:13px;line-height:1.65;color:var(--bright);}
+.msg.u .mbub{background:rgba(255,170,0,0.07);border:1px solid rgba(255,170,0,0.25);border-radius:4px 4px 0 4px;}
+.msg.j .mbub{background:rgba(0,212,255,0.05);border:1px solid var(--border);border-radius:4px 4px 4px 0;}
+#typing{display:none;align-items:center;gap:4px;padding:8px 12px;background:rgba(0,212,255,0.05);border:1px solid var(--border);border-radius:4px;width:fit-content;font-size:8px;color:var(--dim);letter-spacing:2px;}
+#typing.on{display:flex;}
+.td{width:4px;height:4px;border-radius:50%;background:var(--arc);animation:tdot 1s ease-in-out infinite;}
+.td:nth-child(2){animation-delay:.2s}.td:nth-child(3){animation-delay:.4s}
+
+/* SCAN LOG */
+#scan-section{padding:3px 12px;flex-shrink:0;border-top:1px solid var(--border);background:rgba(0,5,16,0.4);}
+#scanlog{font-size:7px;color:var(--dim);line-height:1.9;height:26px;overflow:hidden;}
+
+/* INPUT */
+#input-section{padding:7px 12px;flex-shrink:0;border-top:1px solid var(--border);background:rgba(0,5,16,0.6);display:flex;gap:7px;align-items:flex-end;padding-bottom:calc(7px + var(--safe-bot));}
+#mic-btn{width:44px;height:44px;flex-shrink:0;border-radius:50%;border:2px solid var(--green);background:rgba(0,255,136,0.05);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;font-size:16px;}
+#mic-btn.listening{border-color:var(--orange);background:rgba(255,136,0,0.1);}
+#mic-btn.speaking{border-color:var(--arc);background:rgba(0,212,255,0.1);}
+#msgin{flex:1;background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:10px;padding:10px 13px;color:var(--bright);font-family:'Share Tech Mono',monospace;font-size:13px;resize:none;outline:none;height:44px;-webkit-appearance:none;}
+#msgin:focus{border-color:var(--arc);}
+#msgin::placeholder{color:var(--dim);}
+#send-btn{width:44px;height:44px;flex-shrink:0;background:rgba(0,212,255,0.08);border:1px solid var(--arc);border-radius:10px;color:var(--arc);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:border-color .5s;}
+
+/* SPORTS TAB */
+#tab-sports{flex-direction:column;}
+.sport-btns{display:flex;gap:6px;padding:8px 12px;flex-shrink:0;overflow-x:auto;border-bottom:1px solid var(--border);}
+.sport-btns::-webkit-scrollbar{display:none;}
+.sbtn{padding:4px 12px;border:1px solid var(--border);border-radius:2px;font-size:8px;color:var(--dim);cursor:pointer;white-space:nowrap;flex-shrink:0;font-family:'Share Tech Mono',monospace;letter-spacing:1px;transition:all .2s;}
+.sbtn.on{border-color:var(--arc);color:var(--arc);background:rgba(0,212,255,0.06);}
+#sports-out{flex:1;overflow-y:auto;padding:8px 12px;-webkit-overflow-scrolling:touch;}
+#sports-out::-webkit-scrollbar{display:none;}
+.match-card{background:rgba(0,212,255,0.03);border:1px solid var(--border);border-radius:4px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
+.team-name{font-size:12px;color:var(--bright);flex:1;}
+.team-name.right{text-align:right;}
+.score-block{text-align:center;min-width:90px;}
+.score-num{font-family:'Orbitron',sans-serif;font-size:20px;color:var(--arc);letter-spacing:2px;}
+.live-badge{font-size:7px;color:#ff3333;letter-spacing:2px;}
+.final-badge{font-size:7px;color:var(--dim);letter-spacing:2px;}
+
+/* HOLO TAB */
+#tab-holo{flex-direction:column;}
+#holo-search{padding:8px 12px;flex-shrink:0;border-bottom:1px solid var(--border);background:rgba(0,5,16,0.5);}
+#holo-search-row{display:flex;gap:7px;}
+#model-input{flex:1;background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--bright);font-family:'Share Tech Mono',monospace;font-size:12px;outline:none;-webkit-appearance:none;}
+#model-input:focus{border-color:var(--arc);}
+#model-input::placeholder{color:var(--dim);}
+#model-search-btn{padding:9px 14px;background:rgba(0,212,255,0.08);border:1px solid var(--arc);border-radius:10px;color:var(--arc);font-family:'Orbitron',sans-serif;font-size:7px;letter-spacing:2px;cursor:pointer;}
+#holo-result{flex:1;overflow-y:auto;padding:10px 12px;}
+#holo-viewer-mobile{background:rgba(0,2,10,0.85);border:1px solid var(--border);border-radius:6px;position:relative;overflow:hidden;height:200px;margin-bottom:10px;}
+#holo-canvas-mobile{width:100%;height:100%;display:block;cursor:grab;}
+.holo-corner{position:absolute;width:10px;height:10px;border-color:var(--arc);border-style:solid;}
+.holo-corner.tl{top:0;left:0;border-width:2px 0 0 2px;}
+.holo-corner.tr{top:0;right:0;border-width:2px 2px 0 0;}
+.holo-corner.bl{bottom:0;left:0;border-width:0 0 2px 2px;}
+.holo-corner.br{bottom:0;right:0;border-width:0 2px 2px 0;}
+.holo-sl{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,212,255,0.01) 3px,rgba(0,212,255,0.01) 4px);pointer-events:none;}
+.holo-scan-line{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,212,255,0.4),transparent);animation:holoScan 2.5s linear infinite;pointer-events:none;}
+#drop-zone-mobile{border:2px dashed var(--border);border-radius:6px;padding:18px;text-align:center;cursor:pointer;font-size:9px;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0;transition:all .2s;}
+#drop-zone-mobile:active{border-color:var(--arc);color:var(--arc);}
+#analysis-out{font-size:11px;color:var(--bright);line-height:1.7;margin-top:8px;}
+.vbtn-row{display:flex;gap:5px;margin-bottom:6px;}
+.vbtn{background:rgba(0,212,255,0.06);border:1px solid var(--border);border-radius:4px;color:var(--dim);font-size:8px;font-family:'Share Tech Mono',monospace;letter-spacing:1px;padding:4px 8px;cursor:pointer;transition:all .18s;}
+.vbtn.on{border-color:var(--arc);color:var(--arc);}
+
+/* TASKS TAB */
+#tab-tasks{flex-direction:column;}
+#task-input-row{display:flex;gap:7px;padding:8px 12px;flex-shrink:0;border-bottom:1px solid var(--border);}
+#task-text{flex:1;background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--bright);font-family:'Share Tech Mono',monospace;font-size:12px;outline:none;-webkit-appearance:none;}
+#task-text::placeholder{color:var(--dim);}
+#task-list-mobile{flex:1;overflow-y:auto;padding:8px 12px;-webkit-overflow-scrolling:touch;}
+.task-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(0,212,255,0.03);border:1px solid var(--border);border-radius:4px;margin-bottom:6px;}
+.task-item.done{opacity:0.45;}
+.task-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--arc);flex-shrink:0;}
+.task-text{flex:1;font-size:13px;color:var(--bright);}
+.task-item.done .task-text{text-decoration:line-through;}
+.task-del{background:none;border:none;color:var(--dim);font-size:14px;cursor:pointer;padding:0 4px;}
+
+/* VAULT TAB */
+#tab-vault{flex-direction:column;}
+#vault-content{flex:1;overflow-y:auto;padding:10px 12px;}
+.vault-entry{display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(0,212,255,0.03);border:1px solid var(--border);border-radius:4px;margin-bottom:6px;}
+.vault-key{font-size:9px;color:var(--arc);min-width:80px;letter-spacing:1px;}
+.vault-val{flex:1;font-size:13px;color:var(--bright);}
+.vault-copy{background:rgba(0,212,255,0.06);border:1px solid var(--border);border-radius:4px;color:var(--dim);font-size:8px;padding:3px 8px;cursor:pointer;}
+.pinbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:40px 20px;}
+.pinbox input{width:160px;background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--bright);font-family:'Share Tech Mono',monospace;font-size:18px;outline:none;text-align:center;letter-spacing:8px;-webkit-appearance:none;}
+
+/* FOCUS TAB */
+#tab-focus{flex-direction:column;}
+#focus-content{flex:1;overflow-y:auto;padding:10px 12px;}
+#pom-display{font-family:'Orbitron',sans-serif;font-size:48px;color:var(--arc);text-align:center;margin:14px 0;letter-spacing:4px;}
+#pom-phase{font-size:8px;color:var(--dim);letter-spacing:3px;text-align:center;margin-bottom:12px;}
+.focus-btns{display:flex;gap:8px;justify-content:center;margin-bottom:16px;}
+.focus-btn{padding:10px 20px;background:rgba(0,212,255,0.07);border:1px solid var(--arc);border-radius:10px;color:var(--arc);font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:3px;cursor:pointer;}
+
+/* SETTINGS */
+#settings{position:fixed;inset:0;background:rgba(0,2,10,0.96);z-index:400;display:flex;flex-direction:column;overflow-y:auto;padding:calc(var(--safe-top)+14px) 18px calc(var(--safe-bot)+20px);backdrop-filter:blur(12px);}
+#settings.gone{display:none;}
+#settings h2{font-family:'Orbitron',sans-serif;font-size:15px;letter-spacing:4px;color:var(--arc);margin-bottom:3px;transition:color .5s;}
+#settings .sub{font-size:7px;letter-spacing:3px;color:var(--dim);margin-bottom:20px;}
+.sfield{margin-bottom:14px;}
+.sfield label{display:block;font-size:8px;letter-spacing:2px;color:var(--dim);margin-bottom:5px;}
+.sfield input[type=text],.sfield input[type=password],.sfield select{width:100%;background:rgba(0,212,255,0.05);border:1px solid var(--border);border-radius:10px;padding:11px 13px;color:var(--bright);font-family:'Share Tech Mono',monospace;font-size:13px;outline:none;-webkit-appearance:none;}
+.sfield input:focus{border-color:var(--arc);}
+.sfield input::placeholder{color:var(--dim);}
+.stoggle{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(0,212,255,0.07);}
+.stoggle label{font-size:13px;color:var(--text);}
+.stoggle input[type=checkbox]{width:20px;height:20px;accent-color:var(--arc);}
+#ssave{width:100%;background:rgba(0,212,255,0.1);border:1px solid var(--arc);border-radius:12px;color:var(--arc);padding:14px;font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:4px;cursor:pointer;margin-top:16px;transition:background .2s;}
+#ssave:active{background:rgba(0,212,255,0.22);}
+#sclose-btn{width:100%;background:transparent;border:1px solid var(--border);border-radius:12px;color:var(--dim);padding:12px;font-family:'Share Tech Mono',monospace;font-size:13px;cursor:pointer;margin-top:8px;}
+.themes{display:flex;gap:8px;margin-top:6px;}
+.swatch{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:all .2s;}
+.swatch.active{border-color:white;}
+
+/* NOTIFS */
+#notifs{position:fixed;top:calc(var(--safe-top)+8px);left:50%;transform:translateX(-50%);width:90%;max-width:340px;z-index:500;display:flex;flex-direction:column;gap:4px;pointer-events:none;}
+.notif{background:rgba(0,8,22,0.97);border:1px solid var(--arc);border-left:3px solid var(--arc);border-radius:6px;padding:9px 13px;font-size:11px;color:var(--bright);animation:slideDown .25s ease,fadeOut .3s ease 3.7s forwards;}
+.notif.w{border-color:var(--gold);border-left-color:var(--gold);}
+.notif.e{border-color:var(--red);border-left-color:var(--red);}
+
+/* ANIMATIONS */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes tdot{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(1.5);opacity:1}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0;pointer-events:none}}
+@keyframes holoScan{0%{top:0;opacity:.7}90%{opacity:.7}100%{top:100%;opacity:0}}
+</style>
+</head>
+<body>
+
+<div id="boot">
+  <div id="boot-logo">J.A.R.V.I.<span>S</span></div>
+  <div id="boot-sub">JUST A RATHER VERY INTELLIGENT SYSTEM · v5.0</div>
+  <div id="boot-line"><div id="boot-prog"></div></div>
+  <div id="boot-status">INITIALIZING...</div>
+</div>
+
+<div id="notifs"></div>
+
+<!-- SETTINGS -->
+<div id="settings" class="gone">
+  <h2 id="settings-title">SYSTEM SETTINGS</h2>
+  <div class="sub">J.A.R.V.I.S / F.R.I.D.A.Y v5.0</div>
+  <div class="sfield"><label>ANTHROPIC API KEY</label><input type="password" id="s-ant" placeholder="sk-ant-api03-..." autocomplete="off"/></div>
+  <div class="sfield"><label>WEATHER LOCATION</label><input type="text" id="s-loc" placeholder="Melbourne, AU"/></div>
+  <div class="sfield"><label>DEFAULT AI</label><select id="s-ai"><option value="jarvis">JARVIS</option><option value="friday">FRIDAY</option></select></div>
+  <div class="sfield"><label>PERSONALITY</label><select id="s-mode"><option value="jarvis">Classic JARVIS</option><option value="sarcastic">Sarcastic</option><option value="urgent">Urgent</option><option value="friendly">Friendly</option></select></div>
+  <div class="sfield"><label>COLOUR THEME</label>
+    <div class="themes">
+      <div class="swatch active" style="background:#00d4ff" onclick="setTheme('#00d4ff',this)"></div>
+      <div class="swatch" style="background:#ff3333" onclick="setTheme('#ff3333',this)"></div>
+      <div class="swatch" style="background:#00ff88" onclick="setTheme('#00ff88',this)"></div>
+      <div class="swatch" style="background:#ffaa00" onclick="setTheme('#ffaa00',this)"></div>
+      <div class="swatch" style="background:#cc44ff" onclick="setTheme('#cc44ff',this)"></div>
+    </div>
+  </div>
+  <div class="stoggle"><label>AI SPEAKS REPLIES</label><input type="checkbox" id="s-tts" checked/></div>
+  <div class="stoggle"><label>MORNING BRIEFING</label><input type="checkbox" id="s-brief"/></div>
+  <button id="ssave" onclick="saveSettings()">SAVE & APPLY</button>
+  <button id="sclose-btn" onclick="closeSetting()">CANCEL</button>
+</div>
+
+<canvas id="bg"></canvas>
+
+<div id="app">
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div id="top-logo">J.A.R.V.I.<span>S</span></div>
+    <div class="top-mid">
+      <span id="top-time">--:--</span>
+      <div class="ai-toggle">
+        <div class="ai-opt active" id="opt-j" onclick="switchAI('jarvis')">JARVIS</div>
+        <div class="ai-opt" id="opt-f" onclick="switchAI('friday')">FRIDAY</div>
+      </div>
+      <button id="settings-btn" onclick="openSetting()">⚙</button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div id="tabs">
+    <div class="tab active" onclick="switchTab('chat',this)">CHAT</div>
+    <div class="tab" onclick="switchTab('sports',this)">SPORTS</div>
+    <div class="tab" onclick="switchTab('holo',this)">3D MODEL</div>
+    <div class="tab" onclick="switchTab('tasks',this)">TASKS</div>
+    <div class="tab" onclick="switchTab('vault',this)">VAULT</div>
+    <div class="tab" onclick="switchTab('focus',this)">FOCUS</div>
+  </div>
+
+  <!-- CHAT TAB -->
+  <div id="tab-chat" class="tc active">
+    <!-- Arc reactor wave -->
+    <div id="wave-section">
+      <canvas id="wave-canvas"></canvas>
+      <div id="wave-lbl" class="idle">IDLE · READY</div>
+    </div>
+    <!-- Wake pill -->
+    <div id="wake-section">
+      <div id="wake-pill" onclick="toggleVoice()">
+        <div id="wdot"></div>
+        <span id="wake-txt">TAP TO SPEAK · SAY "HEY JARVIS"</span>
+      </div>
+    </div>
+    <!-- Quick apps -->
+    <div id="apps-bar">
+      <div class="app-chip" onclick="openUrl('https://google.com')">GOOGLE</div>
+      <div class="app-chip" onclick="openUrl('https://maps.google.com')">MAPS</div>
+      <div class="app-chip" onclick="openUrl('https://youtube.com')">YOUTUBE</div>
+      <div class="app-chip" onclick="openUrl('https://open.spotify.com')">SPOTIFY</div>
+      <div class="app-chip" onclick="openUrl('https://news.google.com')">NEWS</div>
+      <div class="app-chip" onclick="openUrl('https://github.com')">GITHUB</div>
+      <div class="app-chip" onclick="doAction('briefing')">BRIEFING</div>
+      <div class="app-chip" onclick="doAction('weather')">WEATHER</div>
+      <div class="app-chip" onclick="doAction('stocks')">STOCKS</div>
+    </div>
+    <!-- Chat messages -->
+    <div id="chat-section">
+      <div id="typing"><div class="td"></div><div class="td"></div><div class="td"></div><span id="typing-lbl">PROCESSING</span></div>
+    </div>
+    <!-- Scan log -->
+    <div id="scan-section"><div id="scanlog"></div></div>
+    <!-- Input -->
+    <div id="input-section">
+      <div id="mic-btn" onclick="toggleVoice()">🎤</div>
+      <textarea id="msgin" placeholder="Ask JARVIS anything..." onkeydown="handleKey(event)" rows="1"></textarea>
+      <button id="send-btn" onclick="sendMsg()">▶</button>
+    </div>
+  </div>
+
+  <!-- SPORTS TAB -->
+  <div id="tab-sports" class="tc" style="display:none;">
+    <div class="sport-btns">
+      <button class="sbtn on" onclick="loadSport('afl',this)">AFL</button>
+      <button class="sbtn" onclick="loadSport('nrl',this)">NRL</button>
+      <button class="sbtn" onclick="loadSport('nba',this)">NBA</button>
+      <button class="sbtn" onclick="loadSport('epl',this)">EPL</button>
+      <button class="sbtn" onclick="loadSport('f1',this)">F1</button>
+    </div>
+    <div id="sports-out" style="flex:1;overflow-y:auto;padding:8px 12px;-webkit-overflow-scrolling:touch;">
+      <div style="font-size:9px;color:var(--dim);padding:10px;text-align:center;">Select a sport above to load live scores</div>
+    </div>
+  </div>
+
+  <!-- HOLO / 3D MODEL TAB -->
+  <div id="tab-holo" class="tc" style="display:none;">
+    <div id="holo-search">
+      <div style="font-size:7px;color:var(--dim);letter-spacing:2px;margin-bottom:6px;">3D MODEL SEARCH & HOLOGRAPHIC DISPLAY</div>
+      <div id="holo-search-row">
+        <input type="text" id="model-input" placeholder="Search or describe a 3D model..." autocomplete="off"/>
+        <button id="model-search-btn" onclick="searchModel()">SCAN</button>
+      </div>
+    </div>
+    <div id="holo-result" style="flex:1;overflow-y:auto;">
+      <div id="holo-viewer-mobile" style="display:none;">
+        <canvas id="holo-canvas-mobile" style="cursor:grab;"></canvas>
+        <div class="holo-scan-line"></div>
+        <div class="holo-sl"></div>
+        <div class="holo-corner tl"></div><div class="holo-corner tr"></div>
+        <div class="holo-corner bl"></div><div class="holo-corner br"></div>
+        <div style="position:absolute;top:5px;left:6px;font-size:6px;color:rgba(0,212,255,0.55);" id="holo-stats-m">VERTS: --</div>
+      </div>
+      <div class="vbtn-row" id="holo-ctrl-m" style="display:none;">
+        <button class="vbtn on" onclick="setHoloModeM('wire')" id="btn-wire-m">WIRE</button>
+        <button class="vbtn" onclick="setHoloModeM('solid')" id="btn-solid-m">SOLID</button>
+        <button class="vbtn" onclick="toggleExplodeM()" id="btn-exp-m">EXPLODE</button>
+        <button class="vbtn" onclick="resetHoloM()">RESET</button>
+      </div>
+      <div id="drop-zone-mobile" onclick="document.getElementById('file-in-m').click()">
+        <div style="font-size:20px;">⬆</div>
+        <div>TAP TO DROP .OBJ OR .STL</div>
+        <div style="font-size:7px;opacity:.5;">JARVIS WILL ANALYSE & DISPLAY</div>
+      </div>
+      <input type="file" id="file-in-m" accept=".obj,.stl,.png,.jpg,.jpeg" style="display:none"/>
+      <div id="analysis-out"></div>
+    </div>
+  </div>
+
+  <!-- TASKS TAB -->
+  <div id="tab-tasks" class="tc" style="display:none;">
+    <div id="task-input-row">
+      <input type="text" id="task-text" placeholder="Add a task..." onkeydown="if(event.key==='Enter')addTaskM()"/>
+      <button class="sbtn on" onclick="addTaskM()">ADD</button>
+    </div>
+    <div id="task-list-mobile" style="flex:1;overflow-y:auto;padding:8px 12px;-webkit-overflow-scrolling:touch;"></div>
+  </div>
+
+  <!-- VAULT TAB -->
+  <div id="tab-vault" class="tc" style="display:none;">
+    <div id="vault-locked-m">
+      <div class="pinbox">
+        <div style="font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:3px;color:var(--arc);">ENCRYPTED VAULT</div>
+        <div style="font-size:10px;color:var(--dim);">Enter your PIN:</div>
+        <input type="password" id="vault-pin-m" placeholder="••••" maxlength="8" inputmode="numeric"/>
+        <button class="sbtn on" onclick="unlockVaultM()" style="padding:10px 30px;font-size:10px;letter-spacing:2px;">UNLOCK</button>
+        <div style="font-size:8px;color:var(--dim);text-align:center;">AES-256 encrypted · PIN never sent anywhere</div>
+      </div>
+    </div>
+    <div id="vault-open-m" style="display:none;flex-direction:column;flex:1;">
+      <div style="padding:8px 12px;border-bottom:1px solid var(--border);display:flex;gap:7px;flex-shrink:0;">
+        <input type="text" id="vault-key-m" placeholder="Label" style="flex:1;background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--bright);font-family:'Share Tech Mono',monospace;font-size:12px;outline:none;-webkit-appearance:none;"/>
+        <input type="text" id="vault-val-m" placeholder="Secret..." style="flex:2;background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--bright);font-family:'Share Tech Mono',monospace;font-size:12px;outline:none;-webkit-appearance:none;"/>
+        <button class="sbtn on" onclick="saveVaultM()">+</button>
+      </div>
+      <div id="vault-content-m" style="flex:1;overflow-y:auto;padding:8px 12px;-webkit-overflow-scrolling:touch;"></div>
+      <div style="padding:8px 12px;flex-shrink:0;"><button class="sbtn" onclick="lockVaultM()" style="width:80px;">LOCK</button></div>
+    </div>
+  </div>
+
+  <!-- FOCUS TAB -->
+  <div id="tab-focus" class="tc" style="display:none;">
+    <div id="focus-content">
+      <div style="font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:3px;color:var(--dim);text-align:center;margin-top:10px;">POMODORO TIMER</div>
+      <div id="pom-display">25:00</div>
+      <div id="pom-phase">WORK SESSION</div>
+      <div class="focus-btns">
+        <button class="focus-btn" id="pom-btn-m" onclick="startPomM()">START</button>
+        <button class="focus-btn" onclick="stopPomM()" style="border-color:var(--red);color:var(--red);">STOP</button>
+      </div>
+      <div id="pom-count-m" style="font-size:9px;color:var(--arc);text-align:center;margin-bottom:16px;">Sessions: 0</div>
+      <div style="font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:3px;color:var(--dim);text-align:center;margin-bottom:10px;">FOCUS SESSIONS</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button class="focus-btn" onclick="quickFocus(25)">25 MIN</button>
+        <button class="focus-btn" onclick="quickFocus(45)">45 MIN</button>
+        <button class="focus-btn" onclick="quickFocus(90)">90 MIN</button>
+      </div>
+      <div id="focus-status-m" style="font-size:10px;color:var(--green);text-align:center;margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════
+// J.A.R.V.I.S / F.R.I.D.A.Y MOBILE v5.0
+// ═══════════════════════════════════════════════════
+let antKey='',weatherLoc='Melbourne, AU',ttsOn=true,personality='jarvis';
+let currentAI='jarvis';
+let history=[],voices=[],waveState='idle',wavePhase=0;
+let listening=false,browserRecog=null,restartTimer=null;
+let memStore={},tasks=[];
+let vaultPinM=null;
+let pomRunningM=false,pomCountM=0,pomIntervalM=null;
+let sportsCache={},currentSport='afl';
+let holoAngle=0,holoModeM='wire',holoExplodeM=false,holoExplAmtM=0;
+let holoAnimFrameM=null,holoCtxM=null,holoCanvasM=null;
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ── BOOT ─────────────────────────────────────────────
+window.onload=async()=>{
+  const prog=document.getElementById('boot-prog'),status=document.getElementById('boot-status');
+  const steps=[['LOADING MODULES...',25],['ARC REACTOR ONLINE...',50],['LOADING CONFIG...',75],['ALL SYSTEMS ONLINE',100]];
+  for(const[msg,pct]of steps){status.textContent=msg;prog.style.width=pct+'%';await sleep(180);}
+  await sleep(150);
+  document.getElementById('boot').classList.add('gone');
+
+  antKey=localStorage.getItem('j_ant')||'';
+  weatherLoc=localStorage.getItem('j_loc')||'Melbourne, AU';
+  ttsOn=localStorage.getItem('j_tts')!=='false';
+  personality=localStorage.getItem('j_personality')||'jarvis';
+  currentAI=localStorage.getItem('j_ai')||'jarvis';
+  memStore=JSON.parse(localStorage.getItem('j_mem')||'{}');
+  tasks=JSON.parse(localStorage.getItem('j_tasks')||'[]');
+
+  if(currentAI==='friday')applyFriday();else applyJarvis();
+  renderTasksM();
+
+  initBg();initWave();initClock();initScanLog();loadVoices();fetchWeather();
+  setTimeout(initVoice,500);
+  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+  document.getElementById('file-in-m').onchange=e=>{if(e.target.files[0])handleFileM(e.target.files[0]);};
+
+  if(!antKey){openSetting();addMsg('j','Welcome. Please configure your API key in Settings ⚙ to bring me fully online.');}
+  else{const n=currentAI==='friday'?'FRIDAY':'JARVIS';addMsg('j',`${n} v5.0 online. How may I assist you, ${currentAI==='friday'?'boss':'sir'}?`);if(ttsOn)speak(`${n} online.`);const brief=localStorage.getItem('j_brief')==='true';if(brief)setTimeout(morningBriefing,2000);}
+};
+
+// ── AI SWITCH ─────────────────────────────────────────
+function switchAI(ai){
+  currentAI=ai;
+  localStorage.setItem('j_ai',ai);
+  if(ai==='friday')applyFriday();else applyJarvis();
+  document.getElementById('opt-j').classList.toggle('active',ai==='jarvis');
+  document.getElementById('opt-f').classList.toggle('active',ai==='friday');
+  const msg=ai==='friday'?"FRIDAY online, boss. What do you need?":"JARVIS back online, sir.";
+  addMsg('j',msg);if(ttsOn)speak(msg);
+  notify('SWITCHED TO '+ai.toUpperCase(),'');
+}
+function applyJarvis(){document.body.classList.remove('friday');document.getElementById('top-logo').innerHTML='J.A.R.V.I.<span>S</span>';document.getElementById('typing-lbl').textContent='PROCESSING';}
+function applyFriday(){document.body.classList.add('friday');document.getElementById('top-logo').innerHTML='F.R.I.D.A.<span>Y</span>';document.getElementById('typing-lbl').textContent='COMPUTING';}
+
+// ── BG ───────────────────────────────────────────────
+function initBg(){const c=document.getElementById('bg'),ctx=c.getContext('2d');c.width=window.innerWidth;c.height=window.innerHeight;const pts=Array.from({length:30},()=>({x:Math.random()*c.width,y:Math.random()*c.height,vx:(Math.random()-.5)*.18,vy:(Math.random()-.5)*.18,r:Math.random()*1.1+.2,a:Math.random()}));const G=60;(function draw(){ctx.clearRect(0,0,c.width,c.height);ctx.strokeStyle='rgba(0,212,255,0.025)';ctx.lineWidth=.5;for(let x=0;x<c.width;x+=G){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,c.height);ctx.stroke();}for(let y=0;y<c.height;y+=G){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke();}pts.forEach(d=>{d.x+=d.vx;d.y+=d.vy;if(d.x<0)d.x=c.width;if(d.x>c.width)d.x=0;if(d.y<0)d.y=c.height;if(d.y>c.height)d.y=0;ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,Math.PI*2);ctx.fillStyle=`rgba(0,212,255,${.18*d.a})`;ctx.fill();});requestAnimationFrame(draw);})();window.addEventListener('resize',()=>{c.width=window.innerWidth;c.height=window.innerHeight;});}
+
+// ── CLOCK ────────────────────────────────────────────
+function initClock(){const t=()=>{document.getElementById('top-time').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});};t();setInterval(t,1000);}
+
+// ── SCAN LOG ─────────────────────────────────────────
+const SCAN_MSGS=['ENVIRONMENTAL SCAN: NOMINAL','NO THREATS DETECTED','NETWORK: SECURE','PERIMETER: CLEAR','ARC REACTOR: OPTIMAL','ALL SYSTEMS: GREEN'];
+function initScanLog(){let i=0;const el=document.getElementById('scanlog');const push=()=>{const lines=el.innerHTML.split('<br>').filter(Boolean);if(lines.length>2)lines.shift();lines.push('› '+SCAN_MSGS[i%SCAN_MSGS.length]);el.innerHTML=lines.join('<br>');i++;};push();setInterval(push,3500);}
+
+// ── WAVE ─────────────────────────────────────────────
+let waveCanvas,waveCtx;
+const WAVE_COLS={idle:'#00ff88',listening:'#ff8800',speaking:'#00d4ff'};
+function getWaveCol(){if(currentAI==='friday')return{idle:'#88ddff',listening:'#ffcc88',speaking:'#ffffff'}[waveState];return WAVE_COLS[waveState];}
+function initWave(){waveCanvas=document.getElementById('wave-canvas');waveCtx=waveCanvas.getContext('2d');resizeWave();window.addEventListener('resize',resizeWave);drawWave();}
+function resizeWave(){const rect=waveCanvas.parentElement.getBoundingClientRect();const dpr=window.devicePixelRatio||1;waveCanvas.width=rect.width*dpr;waveCanvas.height=70*dpr;waveCanvas.style.width=rect.width+'px';waveCanvas.style.height='70px';}
+function drawWave(){requestAnimationFrame(drawWave);const w=waveCanvas.width,h=waveCanvas.height,cx=waveCtx,dpr=window.devicePixelRatio||1;cx.clearRect(0,0,w,h);const col=getWaveCol(),mid=h/2;[0,1,2].forEach(layer=>{cx.beginPath();const amp=waveState==='idle'?(5+layer*2)*dpr:(waveState==='listening'?(12+layer*4)*dpr:(16+layer*5)*dpr);const op=layer===0?.9:layer===1?.45:.2;for(let x=0;x<=w;x+=2){const p=x/w;const y=mid+Math.sin(p*Math.PI*(2+layer)+wavePhase+layer*1.3)*amp*(Math.sin(p*Math.PI)*.9+.1);x===0?cx.moveTo(x,y):cx.lineTo(x,y);}cx.strokeStyle=col;cx.globalAlpha=op;cx.lineWidth=(layer===0?1.8:layer===1?1.1:.7)*dpr;cx.stroke();cx.globalAlpha=1;});cx.beginPath();cx.arc(w/2,mid,(waveState==='idle'?2.5:4.5)*dpr,0,Math.PI*2);cx.fillStyle=col;cx.globalAlpha=.85;cx.fill();cx.globalAlpha=1;wavePhase+=waveState==='idle'?.022:waveState==='listening'?.055:.07;}
+function setWaveState(s){waveState=s;const lbl=document.getElementById('wave-lbl'),pill=document.getElementById('wake-pill'),mic=document.getElementById('mic-btn'),wdot=document.getElementById('wdot');lbl.className='wave-lbl '+s;const labels={idle:currentAI==='friday'?'FRIDAY · READY':'IDLE · READY',listening:'LISTENING · SPEAK',speaking:(currentAI==='friday'?'FRIDAY':'JARVIS')+' SPEAKING'};lbl.textContent=labels[s];mic.className='';mic.id='mic-btn';pill.className='';pill.id='wake-pill';if(s==='idle'){wdot.style.background='var(--green)';document.getElementById('wake-txt').textContent='TAP TO SPEAK · SAY "HEY '+(currentAI==='friday'?'FRIDAY':'JARVIS')+'"';}else if(s==='listening'){mic.classList.add('listening');pill.classList.add('listening');wdot.style.background='var(--orange)';document.getElementById('wake-txt').textContent='LISTENING...';}else{mic.classList.add('speaking');pill.classList.add('speaking');wdot.style.background='var(--arc)';document.getElementById('wake-txt').textContent=(currentAI==='friday'?'FRIDAY':'JARVIS')+' SPEAKING...';}}
+
+// ── NOTIFICATIONS ────────────────────────────────────
+function notify(msg,type=''){const el=document.createElement('div');el.className='notif'+(type?' '+type:'');el.textContent='⬡ '+msg;document.getElementById('notifs').appendChild(el);setTimeout(()=>el.remove(),4200);}
+
+// ── SETTINGS ─────────────────────────────────────────
+function openSetting(){document.getElementById('s-ant').value=antKey;document.getElementById('s-loc').value=weatherLoc;document.getElementById('s-tts').checked=ttsOn;document.getElementById('s-mode').value=personality;document.getElementById('s-ai').value=currentAI;document.getElementById('settings').classList.remove('gone');}
+function closeSetting(){document.getElementById('settings').classList.add('gone');}
+function saveSettings(){antKey=document.getElementById('s-ant').value.trim();weatherLoc=document.getElementById('s-loc').value.trim()||'Melbourne, AU';ttsOn=document.getElementById('s-tts').checked;personality=document.getElementById('s-mode').value;const newAI=document.getElementById('s-ai').value;localStorage.setItem('j_ant',antKey);localStorage.setItem('j_loc',weatherLoc);localStorage.setItem('j_tts',ttsOn);localStorage.setItem('j_personality',personality);localStorage.setItem('j_brief',document.getElementById('s-brief').checked);closeSetting();notify('SETTINGS SAVED');fetchWeather();if(newAI!==currentAI)switchAI(newAI);}
+function setTheme(col,el){document.documentElement.style.setProperty('--arc',col);document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('active'));if(el)el.classList.add('active');localStorage.setItem('j_theme',col);notify('THEME UPDATED','');}
+
+// ── WEATHER ──────────────────────────────────────────
+async function fetchWeather(){try{const r=await fetch(`https://wttr.in/${encodeURIComponent(weatherLoc)}?format=j1`);const d=await r.json();const c=d.current_condition[0];localStorage.setItem('j_weather',`${c.temp_C}°C · ${c.weatherDesc[0].value.toUpperCase()}`);}catch{}}
+
+// ── URL ───────────────────────────────────────────────
+function openUrl(url){window.open(url,'_blank');}
+
+// ── QUICK ACTIONS ─────────────────────────────────────
+async function doAction(action){
+  const prompts={
+    briefing:`Give me a quick ${currentAI} morning briefing. Date: ${new Date().toDateString()}. Include a greeting, motivational Stark quote, weather if available: ${localStorage.getItem('j_weather')||'unknown'}. Under 80 words.`,
+    weather:`Tell me about the weather in ${weatherLoc} right now. We have: ${localStorage.getItem('j_weather')||'fetching...'} Be specific, in ${currentAI} style.`,
+    stocks:`Give me a brief market update — mention Bitcoin, Ethereum, and general sentiment. ${currentAI} style, under 60 words.`,
+  };
+  if(prompts[action])await callAI(prompts[action]);
+}
+
+// ── CHAT ─────────────────────────────────────────────
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+async function sendMsg(txt){
+  const inp=document.getElementById('msgin');
+  const msg=txt||inp.value.trim();
+  if(!msg)return;
+  if(!txt)inp.value='';
+  if(handleMemory(msg))return;
+  if(checkEasterEggs(msg))return;
+  checkAutoTask(msg);
+  addMsg(msg,'u');
+  const l=msg.toLowerCase();
+  if(l.includes('switch to friday')){switchAI('friday');return;}
+  if(l.includes('switch to jarvis')){switchAI('jarvis');return;}
+  const rem=msg.match(/remind me (?:in )?(\d+)\s*(second|minute|hour)s?(?: to (.+))?/i);
+  if(rem){const amt=parseInt(rem[1]),unit=rem[2].toLowerCase(),what=rem[3]||'your reminder';const ms=unit==='second'?amt*1000:unit==='minute'?amt*60000:amt*3600000;setTimeout(()=>{notify('⏰ '+what,'');addMsg('j',`Reminder: ${what}`);},ms);addMsg('j',`Reminder set for ${amt} ${unit}${amt>1?'s':''}, ${currentAI==='friday'?'boss':'sir'}.`);return;}
+  await callAI(msg);
+}
+function addMsg(content,role){
+  const area=document.getElementById('chat-section'),typing=document.getElementById('typing');
+  const d=document.createElement('div');d.className='msg '+role;
+  const aiName=currentAI==='friday'?'F.R.I.D.A.Y':'J.A.R.V.I.S';
+  d.innerHTML=`<div class="mwho">${role==='u'?'OPERATOR':aiName}</div><div class="mbub">${content.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong style="color:var(--arc)">$1</strong>')}</div>`;
+  area.insertBefore(d,typing);area.scrollTop=area.scrollHeight;
+  history.push({role:role==='u'?'user':'assistant',content});
+  if(history.length>30)history=history.slice(-30);
+}
+
+// ── MEMORY ───────────────────────────────────────────
+function handleMemory(msg){
+  const l=msg.toLowerCase();
+  const rm=msg.match(/remember (?:that )?(.+?) is (.+)/i);
+  if(rm){memStore[rm[1].trim()]=rm[2].trim();localStorage.setItem('j_mem',JSON.stringify(memStore));addMsg(`Noted, ${currentAI==='friday'?'boss':'sir'}. Remembered: ${rm[1]} is ${rm[2]}.`,'j');return true;}
+  if(l.includes('what do you know')){addMsg(!Object.keys(memStore).length?'No stored memories yet.':'Here is what I remember:\n\n'+Object.entries(memStore).map(([k,v])=>`• ${k}: ${v}`).join('\n'),'j');return true;}
+  const fm=msg.match(/forget (.+)/i);
+  if(fm){const k=fm[1].trim();if(memStore[k]){delete memStore[k];localStorage.setItem('j_mem',JSON.stringify(memStore));addMsg(`Cleared memory for "${k}".`,'j');}return true;}
+  return false;
+}
+
+// Auto task detection
+function checkAutoTask(msg){
+  const p=[/i need to (.+)/i,/don't let me forget (.+)/i,/add to (?:my )?list[: ]+(.+)/i];
+  for(const pat of p){const m=msg.match(pat);if(m&&m[1]){addTaskM(m[1].trim());return;}}
+}
+
+// Easter eggs
+function checkEasterEggs(msg){
+  const l=msg.toLowerCase();
+  if(l.includes('i am iron man')){addMsg(currentAI==='friday'?"And I'm the one keeping the suit airborne, boss.":"And I am the one who makes that possible, sir.",'j');if(ttsOn)speak(currentAI==='friday'?"And I'm keeping it airborne, boss.":"And I am the one who makes that possible, sir.");return true;}
+  if(l.includes('3000')){addMsg(currentAI==='friday'?"Three thousand, boss.":"I know, sir. Three thousand.",'j');if(ttsOn)speak(currentAI==='friday'?"Three thousand, boss.":"I know, sir. Three thousand.");return true;}
+  return false;
+}
+
+// ── SYSTEM PROMPT ────────────────────────────────────
+function getSysPrompt(){
+  const addr=currentAI==='friday'?'boss':'sir';
+  const memCtx=Object.keys(memStore).length?'\n\nMemory:\n'+Object.entries(memStore).map(([k,v])=>`- ${k}: ${v}`).join('\n'):'';
+  const caps=`Running as an iPhone PWA. Datetime: ${new Date().toLocaleString()}.${memCtx}`;
+  if(currentAI==='friday')return`You are FRIDAY, Tony Stark's AI. Warm, direct, Irish-American feel. Address user as "${addr}". Under 150 words. ${caps}`;
+  const styles={jarvis:`You are JARVIS, Tony Stark's AI. Calm, witty, formal British. Address user as "sir". Under 150 words. ${caps}`,sarcastic:`You are JARVIS, dry and sarcastic but helpful. Under 150 words. ${caps}`,urgent:`You are JARVIS, mission-critical mode. Short and sharp. Under 100 words. ${caps}`,friendly:`You are JARVIS, warm and enthusiastic. Under 150 words. ${caps}`};
+  return styles[personality]||styles.jarvis;
+}
+
+// ── AI CALL ──────────────────────────────────────────
+async function callAI(msg,imageBase64=null,imageType=null){
+  if(!antKey){notify('ADD API KEY IN SETTINGS ⚙','w');addMsg('Please add your Anthropic API key in Settings ⚙.','j');return;}
+  const typing=document.getElementById('typing');typing.classList.add('on');setWaveState('idle');
+  try{
+    const body={apiKey:antKey,system:getSysPrompt(),messages:history.slice(-12).filter(m=>m.role!=='system')};
+    if(imageBase64){body.imageBase64=imageBase64;body.imageType=imageType;}
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await res.json();
+    typing.classList.remove('on');
+    if(data.error){notify('API ERROR','e');addMsg('System error, '+addr+'. Please verify your API key.','j');setWaveState('idle');return;}
+    const reply=data.content?.[0]?.text||'No response.';
+    addMsg(reply,'j');if(ttsOn)speak(reply);
+  }catch(e){typing.classList.remove('on');notify('CONNECTION ERROR','e');addMsg('Cannot reach neural network.','j');setWaveState('idle');}
+}
+async function morningBriefing(){await callAI(`Give me a ${currentAI} morning briefing. Today: ${new Date().toDateString()}. Weather: ${localStorage.getItem('j_weather')||'unknown'}. Include greeting, quote, brief outlook. Under 80 words.`);}
+
+// ── TTS ──────────────────────────────────────────────
+function loadVoices(){const l=()=>{voices=speechSynthesis.getVoices();};l();speechSynthesis.onvoiceschanged=l;}
+function speak(txt){if(!ttsOn||!('speechSynthesis'in window)){setWaveState('idle');return;}speechSynthesis.cancel();const clean=txt.replace(/<[^>]*>/g,'').replace(/\*\*/g,'').substring(0,400);const u=new SpeechSynthesisUtterance(clean);if(currentAI==='friday'){const v=voices.find(v=>v.lang==='en-US')||voices.find(v=>v.lang.startsWith('en'));if(v)u.voice=v;u.rate=0.97;u.pitch=1.1;}else{const v=voices.find(v=>v.lang==='en-GB')||voices.find(v=>v.lang.startsWith('en'));if(v)u.voice=v;u.rate=0.92;u.pitch=0.85;}u.volume=0.95;u.onstart=()=>setWaveState('speaking');u.onend=()=>setWaveState('idle');u.onerror=()=>setWaveState('idle');speechSynthesis.speak(u);}
+
+// ── VOICE ─────────────────────────────────────────────
+function initVoice(){if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window)){document.getElementById('wake-txt').textContent='VOICE UNAVAILABLE — TYPE BELOW';return;}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;browserRecog=new SR();browserRecog.continuous=true;browserRecog.interimResults=true;browserRecog.maxAlternatives=3;browserRecog.lang='en-US';browserRecog.onresult=async(e)=>{let finalTxt='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalTxt+=' '+e.results[i][0].transcript;for(let a=0;a<e.results[i].length;a++){const alt=e.results[i][a].transcript.toLowerCase();const ww=currentAI==='friday'?['hey friday','friday']:['hey jarvis','jarvis'];if(ww.some(w=>alt.includes(w))&&!listening){listening=true;setWaveState('listening');return;}if(alt.includes('switch to friday')){switchAI('friday');return;}if(alt.includes('switch to jarvis')){switchAI('jarvis');return;}}}if(listening&&finalTxt.trim().length>1){clearTimeout(restartTimer);restartTimer=setTimeout(async()=>{const cmd=finalTxt.replace(/hey jarvis/gi,'').replace(/jarvis/gi,'').replace(/hey friday/gi,'').replace(/friday/gi,'').trim();listening=false;setWaveState('idle');if(cmd.length>1){addMsg('[VOICE] '+cmd,'u');await callAI(cmd);}},900);}};browserRecog.onerror=(e)=>{if(e.error!=='no-speech'&&e.error!=='aborted')console.warn('SR:',e.error);};browserRecog.onend=()=>{setWaveState('idle');listening=false;setTimeout(()=>{try{browserRecog.start();}catch{}},500);};try{browserRecog.start();}catch{}}
+async function toggleVoice(){if(listening){listening=false;setWaveState('idle');return;}listening=true;setWaveState('listening');notify((currentAI==='friday'?'FRIDAY':'JARVIS')+' LISTENING — SPEAK NOW','');setTimeout(()=>{if(listening){listening=false;setWaveState('idle');}},8000);}
+
+// ── TABS ─────────────────────────────────────────────
+function switchTab(name,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tc').forEach(t=>{t.classList.remove('active');t.style.display='none';});if(el)el.classList.add('active');const t=document.getElementById('tab-'+name);if(t){t.classList.add('active');t.style.display='flex';}if(name==='sports'&&!sportsCache[currentSport])loadSport(currentSport,null);}
+
+// ── SPORTS — LIVE ESPN API ────────────────────────────
+const SPORT_APIS={
+  afl:'https://site.api.espn.com/apis/site/v2/sports/australian-football/afl/scoreboard',
+  nrl:'https://site.api.espn.com/apis/site/v2/sports/rugby-league/nrl/scoreboard',
+  nba:'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard',
+  epl:'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard',
+  f1:'https://ergast.com/api/f1/current/last/results.json',
+};
+async function loadSport(sport,el){
+  currentSport=sport;
+  document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('on'));
+  if(el)el.classList.add('on');
+  const out=document.getElementById('sports-out');
+  out.innerHTML='<div style="font-size:9px;color:var(--dim);padding:14px;text-align:center;letter-spacing:2px;">FETCHING LIVE SCORES...</div>';
+  try{
+    const cached=sportsCache[sport];
+    if(cached&&Date.now()-cached.ts<30000){renderSportsM(cached.data,sport,out);return;}
+    const r=await fetch(SPORT_APIS[sport]);
+    if(!r.ok)throw new Error('API error '+r.status);
+    const data=await r.json();
+    sportsCache[sport]={data,ts:Date.now()};
+    renderSportsM(data,sport,out);
+  }catch(e){out.innerHTML=`<div style="font-size:9px;color:var(--dim);padding:14px;text-align:center;">LIVE SCORES UNAVAILABLE<br><span style="font-size:8px;opacity:.5;">${e.message}</span></div>`;}
+}
+function renderSportsM(data,sport,out){
+  if(sport==='f1'){renderF1M(data,out);return;}
+  const events=data.events||[];
+  if(!events.length){out.innerHTML='<div style="font-size:10px;color:var(--dim);padding:14px;text-align:center;">NO GAMES TODAY</div>';return;}
+  out.innerHTML=events.slice(0,10).map(e=>{
+    const comp=e.competitions?.[0];if(!comp)return'';
+    const home=comp.competitors?.find(c=>c.homeAway==='home')||comp.competitors?.[0];
+    const away=comp.competitors?.find(c=>c.homeAway==='away')||comp.competitors?.[1];
+    if(!home||!away)return'';
+    const hn=home.team?.shortDisplayName||home.team?.displayName||'?';
+    const an=away.team?.shortDisplayName||away.team?.displayName||'?';
+    const hs=home.score??'—',as=away.score??'—';
+    const status=comp.status?.type;
+    const isLive=status?.state==='in',isFinal=status?.state==='post';
+    const statusTxt=comp.status?.shortDetail||'';
+    const winner=isFinal?(parseInt(hs)>parseInt(as)?'home':'away'):null;
+    return`<div class="match-card"><div><div class="team-name" style="color:${winner==='home'?'var(--arc)':'var(--bright)'}">${hn}</div><div style="font-size:8px;color:var(--dim)">HOME</div></div><div class="score-block"><div class="score-num">${isLive||isFinal?`${hs}—${as}`:statusTxt||'•'}</div><div>${isLive?'<span class="live-badge" style="animation:blink .7s infinite;display:inline-block;">● LIVE</span>':isFinal?'<span class="final-badge">FINAL</span>':'<span class="final-badge">'+statusTxt+'</span>'}</div></div><div><div class="team-name right" style="color:${winner==='away'?'var(--arc)':'var(--bright)'}">${an}</div><div style="font-size:8px;color:var(--dim);text-align:right">AWAY</div></div></div>`;
+  }).join('');
+}
+function renderF1M(data,out){
+  try{const races=data?.MRData?.RaceTable?.Races||[];if(!races.length){out.innerHTML='<div style="font-size:9px;color:var(--dim);padding:14px;text-align:center;">NO F1 DATA</div>';return;}const race=races[0];const results=race.Results||[];out.innerHTML=`<div style="font-size:8px;color:var(--arc);letter-spacing:2px;margin-bottom:10px;padding:4px 0;">${race.raceName} · ${race.Circuit?.circuitName}</div>`+results.slice(0,10).map(r=>`<div class="match-card"><div style="font-family:'Orbitron',sans-serif;font-size:18px;color:var(--arc);min-width:40px;">P${r.position}</div><div style="flex:1;"><div class="team-name">${r.Driver?.givenName} ${r.Driver?.familyName}</div><div style="font-size:8px;color:var(--dim);">${r.Constructor?.name}</div></div><div style="font-size:9px;color:var(--dim);">${r.Time?.time||r.status}</div></div>`).join('');}catch{out.innerHTML='<div style="font-size:9px;color:var(--dim);padding:14px;">F1 DATA UNAVAILABLE</div>';}}
+setInterval(()=>{if(document.getElementById('tab-sports')?.classList.contains('active'))loadSport(currentSport,null);},60000);
+
+// ── 3D HOLO ──────────────────────────────────────────
+async function searchModel(){
+  const q=document.getElementById('model-input').value.trim();
+  if(!q)return;
+  if(!antKey){notify('ADD API KEY IN SETTINGS ⚙','w');return;}
+  document.getElementById('analysis-out').textContent='SCANNING NEURAL DATABASE...';
+  await callAI(`The user wants to find or learn about this 3D model: "${q}". Describe: 1) What it is, 2) Common file formats, 3) Key structural features, 4) Where to download (Thingiverse, GrabCAD etc), 5) Engineering notes. Technical, concise, ${currentAI} style.`);
+}
+function initHoloM(){
+  holoCanvasM=document.getElementById('holo-canvas-mobile');
+  if(!holoCanvasM)return;
+  holoCtxM=holoCanvasM.getContext('2d');
+  holoCanvasM.width=holoCanvasM.offsetWidth||350;
+  holoCanvasM.height=200;
+  let dragging=false,prevX=0,prevY=0,rotX=0.3,rotY=0;
+  holoCanvasM.addEventListener('touchstart',e=>{dragging=true;prevX=e.touches[0].clientX;prevY=e.touches[0].clientY;},{passive:true});
+  holoCanvasM.addEventListener('touchmove',e=>{if(!dragging)return;rotY+=(e.touches[0].clientX-prevX)*0.012;rotX+=(e.touches[0].clientY-prevY)*0.01;prevX=e.touches[0].clientX;prevY=e.touches[0].clientY;holoAngle=rotY;},{passive:true});
+  holoCanvasM.addEventListener('touchend',()=>dragging=false);
+  renderHoloM();
+}
+function renderHoloM(){
+  holoAnimFrameM=requestAnimationFrame(renderHoloM);
+  if(!holoCtxM||!holoCanvasM)return;
+  holoAngle+=0.01;
+  if(holoExplodeM)holoExplAmtM=Math.min(holoExplAmtM+0.02,1.5);else holoExplAmtM=Math.max(holoExplAmtM-0.05,0);
+  const ctx=holoCtxM,w=holoCanvasM.width,h=holoCanvasM.height,cx=w/2,cy=h/2;
+  ctx.clearRect(0,0,w,h);
+  const pts3d=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  const edges=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const sc=Math.min(w,h)*0.28*(1+holoExplAmtM*0.25);
+  const cos=Math.cos(holoAngle),sin=Math.sin(holoAngle),cosX=Math.cos(holoAngle*0.35),sinX=Math.sin(holoAngle*0.35);
+  function project(p){let x=p[0]*sc,y=p[1]*sc,z=p[2]*sc;const tx=x*cos-z*sin;z=x*sin+z*cos;x=tx;const ty=y*cosX-z*sinX;z=y*sinX+z*cosX;y=ty;const d=sc*2/(sc*2+z+sc*1.5);return[cx+x*d,cy+y*d];}
+  const arcCol=currentAI==='friday'?'#c8d4e0':'#00d4ff';
+  if(holoModeM==='solid'){[[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,3,7,4]].forEach(f=>{const pr=f.map(i=>project(pts3d[i]));ctx.beginPath();ctx.moveTo(pr[0][0],pr[0][1]);pr.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.fillStyle='rgba(0,30,60,0.55)';ctx.fill();});}
+  ctx.strokeStyle=arcCol+'88';ctx.lineWidth=holoModeM==='wire'?.9:.4;
+  edges.forEach(([a,b])=>{const pa=project(pts3d[a]),pb=project(pts3d[b]);ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.stroke();});
+  const pulse=0.3+Math.sin(Date.now()*.003)*.12;
+  ctx.beginPath();ctx.arc(cx,cy,sc*.3,0,Math.PI*2);ctx.strokeStyle=`${arcCol}${Math.round(pulse*255).toString(16).padStart(2,'0')}`;ctx.lineWidth=.7;ctx.stroke();
+}
+function setHoloModeM(m){holoModeM=m;document.getElementById('btn-wire-m').classList.toggle('on',m==='wire');document.getElementById('btn-solid-m').classList.toggle('on',m==='solid');}
+function toggleExplodeM(){holoExplodeM=!holoExplodeM;document.getElementById('btn-exp-m').classList.toggle('on',holoExplodeM);}
+function resetHoloM(){holoAngle=0;holoExplodeM=false;holoExplAmtM=0;}
+
+async function handleFileM(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(['obj','stl'].includes(ext)){
+    document.getElementById('holo-viewer-mobile').style.display='block';
+    document.getElementById('holo-ctrl-m').style.display='flex';
+    document.getElementById('drop-zone-mobile').style.display='none';
+    if(!holoCtxM)initHoloM();
+    document.getElementById('holo-stats-m').textContent=`FILE: ${file.name} · ${(file.size/1024).toFixed(1)}KB`;
+    notify('HOLOGRAPHIC DISPLAY ACTIVE','');
+    const reader=new FileReader();
+    reader.onload=async e=>{
+      const sample=e.target.result?.substring?.(0,3000)||'';
+      await callAI(`3D ${ext.toUpperCase()} file: "${file.name}" (${(file.size/1024).toFixed(1)}KB)\n\nSample:\n${sample}\n\nEngineering analysis in ${currentAI} style:\n1. IDENTIFICATION\n2. GEOMETRY\n3. MATERIALS recommendation\n4. 5 IMPROVEMENTS\n5. MESH QUALITY\n6. USE CASES\n7. 3D PRINTING advice`);
+    };
+    ext==='obj'?reader.readAsText(file):reader.readAsArrayBuffer(file);
+  }else if(['png','jpg','jpeg'].includes(ext)){
+    const reader=new FileReader();
+    reader.onload=async e=>{
+      const b64=e.target.result.split(',')[1];
+      addMsg('[IMAGE] '+file.name,'u');
+      await callAI('Analyse this image in detail. Describe what you see, read any text, give technical analysis if relevant.',b64,'image/'+ext);
+    };
+    reader.readAsDataURL(file);
+  }else{notify('UNSUPPORTED FILE TYPE','w');}
+}
+
+// ── TASKS ─────────────────────────────────────────────
+function addTaskM(txt){
+  const inp=document.getElementById('task-text');
+  const text=txt||inp.value.trim();
+  if(!text)return;
+  if(!txt)inp.value='';
+  tasks.unshift({id:Date.now(),text,done:false,created:new Date().toLocaleTimeString()});
+  localStorage.setItem('j_tasks',JSON.stringify(tasks));
+  renderTasksM();
+}
+function toggleTaskM(id){const t=tasks.find(t=>t.id===id);if(t)t.done=!t.done;localStorage.setItem('j_tasks',JSON.stringify(tasks));renderTasksM();}
+function deleteTaskM(id){tasks=tasks.filter(t=>t.id!==id);localStorage.setItem('j_tasks',JSON.stringify(tasks));renderTasksM();}
+function renderTasksM(){
+  const el=document.getElementById('task-list-mobile');if(!el)return;
+  el.innerHTML=tasks.map(t=>`<div class="task-item${t.done?' done':''}"><input type="checkbox"${t.done?' checked':''} onchange="toggleTaskM(${t.id})"/><span class="task-text">${t.text}</span><button class="task-del" onclick="deleteTaskM(${t.id})">✕</button></div>`).join('')||'<div style="font-size:10px;color:var(--dim);padding:10px;text-align:center;">No tasks yet, sir.</div>';
+}
+
+// ── VAULT ─────────────────────────────────────────────
+// Simple localStorage-based vault with obfuscation (no native crypto on iOS PWA)
+function simpleEncrypt(text,pin){let out='';for(let i=0;i<text.length;i++)out+=String.fromCharCode(text.charCodeAt(i)^pin.charCodeAt(i%pin.length));return btoa(out);}
+function simpleDecrypt(enc,pin){try{const text=atob(enc);let out='';for(let i=0;i<text.length;i++)out+=String.fromCharCode(text.charCodeAt(i)^pin.charCodeAt(i%pin.length));return out;}catch{return null;}}
+function unlockVaultM(){const pin=document.getElementById('vault-pin-m').value;if(!pin||pin.length<4){notify('PIN must be at least 4 digits','e');return;}vaultPinM=pin;document.getElementById('vault-locked-m').style.display='none';document.getElementById('vault-open-m').style.display='flex';loadVaultM();notify('VAULT UNLOCKED','');}
+function lockVaultM(){vaultPinM=null;document.getElementById('vault-locked-m').style.display='flex';document.getElementById('vault-open-m').style.display='none';document.getElementById('vault-pin-m').value='';}
+function saveVaultM(){const k=document.getElementById('vault-key-m').value.trim(),v=document.getElementById('vault-val-m').value.trim();if(!k||!v)return;const vault=JSON.parse(localStorage.getItem('j_vault')||'{}');vault[k]=simpleEncrypt(v,vaultPinM);localStorage.setItem('j_vault',JSON.stringify(vault));document.getElementById('vault-key-m').value='';document.getElementById('vault-val-m').value='';loadVaultM();notify('SAVED TO VAULT','');}
+function loadVaultM(){const vault=JSON.parse(localStorage.getItem('j_vault')||'{}');const el=document.getElementById('vault-content-m');if(!el)return;const entries=Object.entries(vault).map(([k,v])=>({key:k,value:simpleDecrypt(v,vaultPinM)})).filter(e=>e.value!==null);el.innerHTML=entries.map(e=>`<div class="vault-entry"><span class="vault-key">${e.key}</span><span class="vault-val">${e.value}</span><button class="vault-copy" onclick="copyVaultM('${e.value.replace(/'/g,"\\'")}')">COPY</button><button class="task-del" onclick="deleteVaultM('${e.key}')">✕</button></div>`).join('')||'<div style="font-size:10px;color:var(--dim);padding:10px;text-align:center;">Vault empty, sir.</div>';}
+function copyVaultM(val){navigator.clipboard?.writeText(val).catch(()=>{});notify('COPIED','');}
+function deleteVaultM(key){const vault=JSON.parse(localStorage.getItem('j_vault')||'{}');delete vault[key];localStorage.setItem('j_vault',JSON.stringify(vault));loadVaultM();}
+
+// ── POMODORO ─────────────────────────────────────────
+let pomPhaseM='work',pomSecsM=25*60;
+function startPomM(){if(pomRunningM)return;pomRunningM=true;document.getElementById('pom-btn-m').textContent='RUNNING';document.getElementById('pom-phase').textContent='WORK SESSION';pomSecsM=25*60;pomIntervalM=setInterval(()=>{pomSecsM--;const m=Math.floor(pomSecsM/60).toString().padStart(2,'0');const s=(pomSecsM%60).toString().padStart(2,'0');document.getElementById('pom-display').textContent=m+':'+s;if(pomSecsM<=0){if(pomPhaseM==='work'){pomPhaseM='break';pomSecsM=5*60;pomCountM++;document.getElementById('pom-count-m').textContent='Sessions: '+pomCountM;document.getElementById('pom-phase').textContent='BREAK TIME';notify('WORK SESSION COMPLETE — TAKE A BREAK','');if(ttsOn)speak('Work session complete, '+( currentAI==='friday'?'boss':'sir')+'. Take a break.');}else{pomPhaseM='work';pomSecsM=25*60;document.getElementById('pom-phase').textContent='WORK SESSION';notify('BREAK OVER — BACK TO WORK','');if(ttsOn)speak('Break over. Back to work.');}}},1000);notify('POMODORO STARTED — 25 MINUTES','');if(ttsOn)speak('Focus session started.');}
+function stopPomM(){if(pomIntervalM){clearInterval(pomIntervalM);pomIntervalM=null;}pomRunningM=false;pomPhaseM='work';pomSecsM=25*60;document.getElementById('pom-display').textContent='25:00';document.getElementById('pom-btn-m').textContent='START';document.getElementById('pom-phase').textContent='WORK SESSION';}
+function quickFocus(mins){const el=document.getElementById('focus-status-m');el.textContent=`FOCUS MODE — ${mins} MINUTES ACTIVE`;notify(`FOCUS SESSION ${mins} MINUTES STARTED`,'');if(ttsOn)speak(`Focus mode active for ${mins} minutes.`);setTimeout(()=>{el.textContent='';notify('FOCUS SESSION COMPLETE','');if(ttsOn)speak('Focus session complete.');},mins*60000);}
+</script>
+</body>
+</html>
